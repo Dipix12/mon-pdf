@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Dipix PDF — Éditeur Personnel</title>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --card: #18181d;
+      --card-2: #222229;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+      --accent: #ef4444;
+      --accent-2: #f97316;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 60px;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      background: linear-gradient(135deg, #271313, var(--card));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 { font-size: 20px; font-weight: 800; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .badge {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fca5a5;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"], select, input[type="file"] {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      width: 100%;
+    }
+    button {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    .btn-main {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      font-weight: 700;
+    }
+    .btn-main:hover { opacity: 0.92; }
+    canvas#sigPad {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      height: 150px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    iframe#preview {
+      width: 100%;
+      height: 460px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .status {
+      font-size: 13px;
+      color: #86efac;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Dipix PDF Studio</h1>
+        <p class="sub">Remplir, signer et fusionner tes PDF • 100% local &amp; gratuit</p>
+      </div>
+      <span class="badge">Hors-ligne OK</span>
+    </header>
+
+    <!-- 1. Charger un PDF -->
+    <section class="card">
+      <h2>1. Charger un fichier PDF</h2>
+      <input type="file" id="pdfInput" accept="application/pdf" />
+      <p class="status" id="statusMsg">Aucun fichier chargé.</p>
+    </section>
+
+    <!-- 2. Ajouter du texte -->
+    <section class="card">
+      <h2>2. Ajouter du texte (remplir un formulaire)</h2>
+      <label>Texte à insérer
+        <input type="text" id="textVal" placeholder="Ex : Issouf Said Ali — Mamoudzou" />
+      </label>
+      <div class="row">
+        <label>Page (1 = première)
+          <input type="number" id="textPage" value="1" min="1" />
+        </label>
+        <label>Position gauche → droite (X)
+          <input type="number" id="textX" value="60" min="0" />
+        </label>
+        <label>Position bas → haut (Y)
+          <input type="number" id="textY" value="700" min="0" />
+        </label>
+        <label>Taille texte
+          <input type="number" id="textSize" value="13" min="6" max="72" />
+        </label>
+      </div>
+      <button onclick="addTextToPdf()">Appliquer le texte sur l'aperçu</button>
+    </section>
+
+    <!-- 3. Signer -->
+    <section class="card">
+      <h2>3. Dessiner et apposer ta signature</h2>
+      <canvas id="sigPad"></canvas>
+      <div class="row">
+        <label>Page signature
+          <input type="number" id="sigPage" value="1" min="1" />
+        </label>
+        <label>Position X
+          <input type="number" id="sigX" value="350" min="0" />
+        </label>
+        <label>Position Y
+          <input type="number" id="sigY" value="120" min="0" />
+        </label>
+        <label>Largeur signature
+          <input type="number" id="sigW" value="150" min="30" />
+        </label>
+      </div>
+      <div class="row">
+        <button onclick="clearSig()">Effacer signature</button>
+        <button onclick="addSigToPdf()">Coller la signature sur le PDF</button>
+      </div>
+    </section>
+
+    <!-- 4. Fusionner un autre PDF -->
+    <section class="card">
+      <h2>4. Fusionner avec un autre PDF (optionnel)</h2>
+      <input type="file" id="mergeInput" accept="application/pdf" />
+      <button onclick="mergeSecondPdf()">Ajouter ces pages à la fin</button>
+    </section>
+
+    <!-- 5. Aperçu et Export -->
+    <section class="card">
+      <h2>5. Aperçu en direct &amp; Téléchargement</h2>
+      <iframe id="preview" title="Aperçu PDF"></iframe>
+      <button class="btn-main" onclick="downloadPdf()">Télécharger le PDF modifié</button>
+    </section>
+  </main>
+
+  <script>
+    const { PDFDocument, rgb, StandardFonts } = PDFLib;
+    let currentPdfBytes = null;
+    let fileName = "document-modifie.pdf";
+
+    const statusMsg = document.getElementById("statusMsg");
+    const preview = document.getElementById("preview");
+
+    async function refreshPreview() {
+      if (!currentPdfBytes) return;
+      const blob = new Blob([currentPdfBytes], { type: "application/pdf" });
+      preview.src = URL.createObjectURL(blob);
+    }
+
+    document.getElementById("pdfInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      fileName = file.name.replace(/\.pdf$/i, "") + "-modifie.pdf";
+      currentPdfBytes = await file.arrayBuffer();
+      const doc = await PDFDocument.load(currentPdfBytes);
+      statusMsg.textContent = `Fichier chargé : ${file.name} (${doc.getPageCount()} page(s))`;
+      await refreshPreview();
+    });
+
+    async function addTextToPdf() {
+      if (!currentPdfBytes) return alert("Charge d'abord un fichier PDF.");
+      const text = document.getElementById("textVal").value;
+      if (!text) return alert("Écris le texte à ajouter.");
+
+      const doc = await PDFDocument.load(currentPdfBytes);
+      const pages = doc.getPages();
+      const pageIdx = Math.min(Math.max(parseInt(document.getElementById("textPage").value) - 1, 0), pages.length - 1);
+      const x = parseFloat(document.getElementById("textX").value) || 50;
+      const y = parseFloat(document.getElementById("textY").value) || 500;
+      const size = parseFloat(document.getElementById("textSize").value) || 12;
+
+      const font = await doc.embedFont(StandardFonts.Helvetica);
+      pages[pageIdx].drawText(text, { x, y, size, font, color: rgb(0.05, 0.05, 0.05) });
+
+      currentPdfBytes = await doc.save();
+      statusMsg.textContent = "Texte ajouté ! Vérifie l'aperçu en bas.";
+      await refreshPreview();
+    }
+
+    // Pad de signature
+    const canvas = document.getElementById("sigPad");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.scale(ratio, ratio);
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#111827";
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      drawing = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener("pointerup", () => { drawing = false; });
+
+    function clearSig() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    async function addSigToPdf() {
+      if (!currentPdfBytes) return alert("Charge d'abord un fichier PDF.");
+      const pngDataUrl = canvas.toDataURL("image/png");
+      const doc = await PDFDocument.load(currentPdfBytes);
+      const pages = doc.getPages();
+      const pageIdx = Math.min(Math.max(parseInt(document.getElementById("sigPage").value) - 1, 0), pages.length - 1);
+      const x = parseFloat(document.getElementById("sigX").value) || 300;
+      const y = parseFloat(document.getElementById("sigY").value) || 100;
+      const w = parseFloat(document.getElementById("sigW").value) || 150;
+
+      const sigImage = await doc.embedPng(pngDataUrl);
+      const dims = sigImage.scale(w / sigImage.width);
+
+      pages[pageIdx].drawImage(sigImage, { x, y, width: dims.width, height: dims.height });
+      currentPdfBytes = await doc.save();
+      statusMsg.textContent = "Signature apposée ! Vérifie l'aperçu en bas.";
+      await refreshPreview();
+    }
+
+    async function mergeSecondPdf() {
+      if (!currentPdfBytes) return alert("Charge d'abord le premier fichier PDF.");
+      const file2 = document.getElementById("mergeInput").files[0];
+      if (!file2) return alert("Sélectionne un deuxième PDF à fusionner.");
+
+      const doc1 = await PDFDocument.load(currentPdfBytes);
+      const doc2 = await PDFDocument.load(await file2.arrayBuffer());
+      const copiedPages = await doc1.copyPages(doc2, doc2.getPageIndices());
+      copiedPages.forEach((p) => doc1.addPage(p));
+
+      currentPdfBytes = await doc1.save();
+      statusMsg.textContent = `Fusion réussie ! Total : ${doc1.getPageCount()} page(s).`;
+      await refreshPreview();
+    }
+
+    function downloadPdf() {
+      if (!currentPdfBytes) return alert("Aucun PDF à télécharger.");
+      const blob = new Blob([currentPdfBytes], { type: "application/pdf" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      link.click();
+    }
+  </script>
+</body>
+</html>
