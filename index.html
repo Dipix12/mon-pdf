@@ -5,17 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Dipix PDF — Éditeur Personnel</title>
+  <title>Dipix PDF Studio — Pro &amp; Scan</title>
+  <!-- Bibliothèques 100% gratuites côté navigateur -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #0f0f12;
-      --card: #18181d;
-      --card-2: #222229;
+      --bg: #0c0c0f;
+      --card: #16161b;
+      --card-2: #202028;
       --text: #f4f4f6;
       --muted: #a1a1aa;
       --accent: #ef4444;
       --accent-2: #f97316;
+      --blue: #3b82f6;
       --border: rgba(255, 255, 255, 0.1);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,22 +27,22 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px 16px 60px;
+      padding: 16px 14px 70px;
       display: flex;
       justify-content: center;
     }
     .app {
       width: 100%;
-      max-width: 760px;
+      max-width: 780px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
     header {
-      background: linear-gradient(135deg, #271313, var(--card));
+      background: linear-gradient(135deg, #2a1215, var(--card));
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 20px;
+      padding: 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -46,62 +50,87 @@
       gap: 10px;
     }
     h1 { font-size: 20px; font-weight: 800; }
-    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .badge {
-      background: rgba(239, 68, 68, 0.15);
+      background: rgba(239, 68, 68, 0.16);
       color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      font-size: 12px;
-      font-weight: 600;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 11px;
+      font-weight: 700;
       padding: 5px 10px;
       border-radius: 999px;
     }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
     .card h2 {
-      font-size: 14px;
+      font-size: 13px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #fca5a5;
     }
     .row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
     }
     label {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      font-size: 12px;
+      gap: 4px;
+      font-size: 11px;
       color: var(--muted);
     }
-    input[type="text"], input[type="number"], select, input[type="file"] {
+    input[type="text"], input[type="number"], select, input[type="file"], textarea {
       background: var(--card-2);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 10px 12px;
+      padding: 10px;
       border-radius: 10px;
       font-size: 14px;
       width: 100%;
     }
+    textarea { min-height: 130px; resize: vertical; line-height: 1.4; }
     button {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 12px 16px;
-      border-radius: 12px;
+      padding: 11px 14px;
+      border-radius: 11px;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
-      transition: 0.15s;
     }
     button:hover { border-color: var(--accent); }
     .btn-main {
@@ -110,26 +139,34 @@
       border: none;
       font-weight: 700;
     }
-    .btn-main:hover { opacity: 0.92; }
+    .btn-blue {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+    }
     canvas#sigPad {
       background: #ffffff;
-      border-radius: 12px;
+      border-radius: 10px;
       width: 100%;
-      height: 150px;
+      height: 140px;
       touch-action: none;
       cursor: crosshair;
     }
     iframe#preview {
       width: 100%;
-      height: 460px;
+      height: 430px;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: #fff;
     }
     .status {
-      font-size: 13px;
+      font-size: 12px;
       color: #86efac;
-      min-height: 18px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      padding: 8px 12px;
+      border-radius: 10px;
     }
   </style>
 </head>
@@ -137,88 +174,164 @@
   <main class="app">
     <header>
       <div>
-        <h1>Dipix PDF Studio</h1>
-        <p class="sub">Remplir, signer et fusionner tes PDF • 100% local &amp; gratuit</p>
+        <h1>Dipix PDF &amp; Scan Studio</h1>
+        <p class="sub">Modifier, signer, scanner, OCR &amp; partager • 100% gratuit</p>
       </div>
-      <span class="badge">Hors-ligne OK</span>
+      <span class="badge">Sans abonnement</span>
     </header>
 
-    <!-- 1. Charger un PDF -->
+    <!-- Barre d'import rapide toujours accessible -->
     <section class="card">
-      <h2>1. Charger un fichier PDF</h2>
-      <input type="file" id="pdfInput" accept="application/pdf" />
-      <p class="status" id="statusMsg">Aucun fichier chargé.</p>
-    </section>
-
-    <!-- 2. Ajouter du texte -->
-    <section class="card">
-      <h2>2. Ajouter du texte (remplir un formulaire)</h2>
-      <label>Texte à insérer
-        <input type="text" id="textVal" placeholder="Ex : Issouf Said Ali — Mamoudzou" />
-      </label>
       <div class="row">
-        <label>Page (1 = première)
-          <input type="number" id="textPage" value="1" min="1" />
+        <label>Ouvrir un PDF existant
+          <input type="file" id="pdfInput" accept="application/pdf" />
         </label>
-        <label>Position gauche → droite (X)
-          <input type="number" id="textX" value="60" min="0" />
-        </label>
-        <label>Position bas → haut (Y)
-          <input type="number" id="textY" value="700" min="0" />
-        </label>
-        <label>Taille texte
-          <input type="number" id="textSize" value="13" min="6" max="72" />
+        <label>Scanner / Photo → Créer un PDF
+          <input type="file" id="scanInput" accept="image/*" capture="environment" multiple />
         </label>
       </div>
-      <button onclick="addTextToPdf()">Appliquer le texte sur l'aperçu</button>
+      <div class="status" id="statusMsg">Prêt. Charge un PDF ou prends une photo pour démarrer.</div>
     </section>
 
-    <!-- 3. Signer -->
-    <section class="card">
-      <h2>3. Dessiner et apposer ta signature</h2>
-      <canvas id="sigPad"></canvas>
-      <div class="row">
-        <label>Page signature
-          <input type="number" id="sigPage" value="1" min="1" />
-        </label>
-        <label>Position X
-          <input type="number" id="sigX" value="350" min="0" />
-        </label>
-        <label>Position Y
-          <input type="number" id="sigY" value="120" min="0" />
-        </label>
-        <label>Largeur signature
-          <input type="number" id="sigW" value="150" min="30" />
-        </label>
-      </div>
-      <div class="row">
-        <button onclick="clearSig()">Effacer signature</button>
-        <button onclick="addSigToPdf()">Coller la signature sur le PDF</button>
-      </div>
-    </section>
+    <!-- Onglets façon Acrobat / Scan -->
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('edit', this)">Texte &amp; Signer</button>
+      <button class="tab-btn" onclick="switchTab('pages', this)">Pages &amp; Images</button>
+      <button class="tab-btn" onclick="switchTab('ocr', this)">OCR &amp; Texte</button>
+      <button class="tab-btn" onclick="switchTab('export', this)">Aperçu &amp; Partage</button>
+    </nav>
 
-    <!-- 4. Fusionner un autre PDF -->
-    <section class="card">
-      <h2>4. Fusionner avec un autre PDF (optionnel)</h2>
-      <input type="file" id="mergeInput" accept="application/pdf" />
-      <button onclick="mergeSecondPdf()">Ajouter ces pages à la fin</button>
-    </section>
+    <!-- ONGLET 1 : TEXTE & SIGNATURE -->
+    <div id="tab-edit" class="panel active">
+      <section class="card">
+        <h2>Ajouter du texte</h2>
+        <label>Texte à insérer
+          <input type="text" id="textVal" placeholder="Ex : Issouf Said Ali — Mamoudzou" />
+        </label>
+        <div class="row">
+          <label>Page
+            <input type="number" id="textPage" value="1" min="1" />
+          </label>
+          <label>Position X (gauche → droite)
+            <input type="number" id="textX" value="60" min="0" />
+          </label>
+          <label>Position Y (bas → haut)
+            <input type="number" id="textY" value="700" min="0" />
+          </label>
+          <label>Taille
+            <input type="number" id="textSize" value="13" min="6" max="72" />
+          </label>
+        </div>
+        <button onclick="addTextToPdf()">Appliquer le texte</button>
+      </section>
 
-    <!-- 5. Aperçu et Export -->
-    <section class="card">
-      <h2>5. Aperçu en direct &amp; Téléchargement</h2>
-      <iframe id="preview" title="Aperçu PDF"></iframe>
-      <button class="btn-main" onclick="downloadPdf()">Télécharger le PDF modifié</button>
-    </section>
+      <section class="card">
+        <h2>Dessiner et apposer sa signature</h2>
+        <canvas id="sigPad"></canvas>
+        <div class="row">
+          <label>Page
+            <input type="number" id="sigPage" value="1" min="1" />
+          </label>
+          <label>Position X
+            <input type="number" id="sigX" value="340" min="0" />
+          </label>
+          <label>Position Y
+            <input type="number" id="sigY" value="110" min="0" />
+          </label>
+          <label>Largeur
+            <input type="number" id="sigW" value="150" min="30" />
+          </label>
+        </div>
+        <div class="row">
+          <button onclick="clearSig()">Effacer</button>
+          <button class="btn-main" onclick="addSigToPdf()">Coller la signature</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ONGLET 2 : ORGANISER PAGES, IMAGES & FUSION -->
+    <div id="tab-pages" class="panel">
+      <section class="card">
+        <h2>Organiser les pages (Tourner / Supprimer)</h2>
+        <div class="row">
+          <label>Numéro de page concernée
+            <input type="number" id="orgPage" value="1" min="1" />
+          </label>
+        </div>
+        <div class="row">
+          <button onclick="rotatePage(90)">Tourner +90°</button>
+          <button onclick="deletePage()">Supprimer cette page</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ajouter une image / tampon sur une page</h2>
+        <input type="file" id="imgOverlayInput" accept="image/png, image/jpeg" />
+        <div class="row">
+          <label>Page <input type="number" id="imgPage" value="1" min="1" /></label>
+          <label>Pos X <input type="number" id="imgX" value="100" min="0" /></label>
+          <label>Pos Y <input type="number" id="imgY" value="400" min="0" /></label>
+          <label>Largeur <input type="number" id="imgW" value="180" min="20" /></label>
+        </div>
+        <button onclick="addImageToPdf()">Insérer l'image dans le PDF</button>
+      </section>
+
+      <section class="card">
+        <h2>Fusionner un autre PDF</h2>
+        <input type="file" id="mergeInput" accept="application/pdf" />
+        <button onclick="mergeSecondPdf()">Ajouter ces pages à la fin</button>
+      </section>
+    </div>
+
+    <!-- ONGLET 3 : OCR & EXTRACTION DE TEXTE -->
+    <div id="tab-ocr" class="panel">
+      <section class="card">
+        <h2>Extraire le texte (PDF ou Photo / OCR)</h2>
+        <p class="sub">Récupère le texte d'un PDF numérique ou lis le texte d'une photo scannée.</p>
+        <div class="row">
+          <button onclick="extractPdfText()">Lire le texte du PDF chargé</button>
+          <label class="btn-blue" style="text-align:center; justify-content:center; cursor:pointer; padding:11px; border-radius:11px; color:#fff; font-weight:700;">
+            OCR sur une photo
+            <input type="file" id="ocrImgInput" accept="image/*" style="display:none" />
+          </label>
+        </div>
+        <textarea id="extractedText" placeholder="Le texte extrait apparaîtra ici..."></textarea>
+        <div class="row">
+          <button onclick="copyExtractedText()">Copier tout le texte</button>
+          <button class="btn-blue" onclick="copyForGemini()">Copier pour résumer dans Gemini</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ONGLET 4 : APERÇU, TÉLÉCHARGEMENT & PARTAGE -->
+    <div id="tab-export" class="panel">
+      <section class="card">
+        <h2>Aperçu en direct &amp; Partage</h2>
+        <iframe id="preview" title="Aperçu PDF"></iframe>
+        <div class="row">
+          <button class="btn-main" onclick="downloadPdf()">Télécharger le PDF</button>
+          <button class="btn-blue" onclick="sharePdf()">Partager (AirDrop / WhatsApp...)</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
-    const { PDFDocument, rgb, StandardFonts } = PDFLib;
-    let currentPdfBytes = null;
-    let fileName = "document-modifie.pdf";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const { PDFDocument, rgb, StandardFonts, degrees } = PDFLib;
 
+    let currentPdfBytes = null;
+    let fileName = "document-dipix.pdf";
     const statusMsg = document.getElementById("statusMsg");
     const preview = document.getElementById("preview");
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+      if (name === "export") refreshPreview();
+    }
 
     async function refreshPreview() {
       if (!currentPdfBytes) return;
@@ -226,37 +339,58 @@
       preview.src = URL.createObjectURL(blob);
     }
 
+    // 1. Charger un PDF
     document.getElementById("pdfInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       fileName = file.name.replace(/\.pdf$/i, "") + "-modifie.pdf";
       currentPdfBytes = await file.arrayBuffer();
       const doc = await PDFDocument.load(currentPdfBytes);
-      statusMsg.textContent = `Fichier chargé : ${file.name} (${doc.getPageCount()} page(s))`;
+      statusMsg.textContent = `PDF chargé : ${file.name} (${doc.getPageCount()} page(s))`;
       await refreshPreview();
     });
 
+    // 2. Scanner / Convertir une ou plusieurs photos en PDF
+    document.getElementById("scanInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      statusMsg.textContent = "Création du PDF à partir des photos...";
+      const doc = currentPdfBytes ? await PDFDocument.load(currentPdfBytes) : await PDFDocument.create();
+
+      for (const file of files) {
+        const bytes = await file.arrayBuffer();
+        const img = file.type.includes("png") ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        const page = doc.addPage([img.width, img.height]);
+        page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+      }
+      currentPdfBytes = await doc.save();
+      fileName = "scan-dipix.pdf";
+      statusMsg.textContent = `${files.length} photo(s) ajoutée(s) au PDF ! Total : ${doc.getPageCount()} page(s).`;
+      await refreshPreview();
+    });
+
+    // 3. Ajouter du texte
     async function addTextToPdf() {
-      if (!currentPdfBytes) return alert("Charge d'abord un fichier PDF.");
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF ou scanne une photo.");
       const text = document.getElementById("textVal").value;
       if (!text) return alert("Écris le texte à ajouter.");
 
       const doc = await PDFDocument.load(currentPdfBytes);
       const pages = doc.getPages();
-      const pageIdx = Math.min(Math.max(parseInt(document.getElementById("textPage").value) - 1, 0), pages.length - 1);
+      const idx = Math.min(Math.max(parseInt(document.getElementById("textPage").value) - 1, 0), pages.length - 1);
       const x = parseFloat(document.getElementById("textX").value) || 50;
-      const y = parseFloat(document.getElementById("textY").value) || 500;
-      const size = parseFloat(document.getElementById("textSize").value) || 12;
+      const y = parseFloat(document.getElementById("textY").value) || 700;
+      const size = parseFloat(document.getElementById("textSize").value) || 13;
 
       const font = await doc.embedFont(StandardFonts.Helvetica);
-      pages[pageIdx].drawText(text, { x, y, size, font, color: rgb(0.05, 0.05, 0.05) });
+      pages[idx].drawText(text, { x, y, size, font, color: rgb(0.05, 0.05, 0.05) });
 
       currentPdfBytes = await doc.save();
-      statusMsg.textContent = "Texte ajouté ! Vérifie l'aperçu en bas.";
+      statusMsg.textContent = "Texte appliqué ! Va dans 'Aperçu & Partage' pour voir le résultat.";
       await refreshPreview();
     }
 
-    // Pad de signature
+    // 4. Pad de signature
     const canvas = document.getElementById("sigPad");
     const ctx = canvas.getContext("2d");
     let drawing = false;
@@ -264,6 +398,7 @@
     function resizeCanvas() {
       const ratio = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
       canvas.width = rect.width * ratio;
       canvas.height = rect.height * ratio;
       ctx.scale(ratio, ratio);
@@ -272,74 +407,154 @@
       ctx.strokeStyle = "#111827";
     }
     window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+    setTimeout(resizeCanvas, 100);
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - rect.left, y: cy - rect.top };
     }
-
-    canvas.addEventListener("pointerdown", (e) => {
-      drawing = true;
-      const p = getPos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      if (!drawing) return;
-      const p = getPos(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
+    canvas.addEventListener("pointerdown", (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    canvas.addEventListener("pointermove", (e) => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
     window.addEventListener("pointerup", () => { drawing = false; });
 
-    function clearSig() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
+    function clearSig() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
 
     async function addSigToPdf() {
-      if (!currentPdfBytes) return alert("Charge d'abord un fichier PDF.");
-      const pngDataUrl = canvas.toDataURL("image/png");
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF.");
       const doc = await PDFDocument.load(currentPdfBytes);
       const pages = doc.getPages();
-      const pageIdx = Math.min(Math.max(parseInt(document.getElementById("sigPage").value) - 1, 0), pages.length - 1);
-      const x = parseFloat(document.getElementById("sigX").value) || 300;
-      const y = parseFloat(document.getElementById("sigY").value) || 100;
+      const idx = Math.min(Math.max(parseInt(document.getElementById("sigPage").value) - 1, 0), pages.length - 1);
+      const x = parseFloat(document.getElementById("sigX").value) || 340;
+      const y = parseFloat(document.getElementById("sigY").value) || 110;
       const w = parseFloat(document.getElementById("sigW").value) || 150;
 
-      const sigImage = await doc.embedPng(pngDataUrl);
-      const dims = sigImage.scale(w / sigImage.width);
+      const sigImg = await doc.embedPng(canvas.toDataURL("image/png"));
+      const dims = sigImg.scale(w / sigImg.width);
+      pages[idx].drawImage(sigImg, { x, y, width: dims.width, height: dims.height });
 
-      pages[pageIdx].drawImage(sigImage, { x, y, width: dims.width, height: dims.height });
       currentPdfBytes = await doc.save();
-      statusMsg.textContent = "Signature apposée ! Vérifie l'aperçu en bas.";
+      statusMsg.textContent = "Signature apposée sur le PDF !";
       await refreshPreview();
     }
 
-    async function mergeSecondPdf() {
-      if (!currentPdfBytes) return alert("Charge d'abord le premier fichier PDF.");
-      const file2 = document.getElementById("mergeInput").files[0];
-      if (!file2) return alert("Sélectionne un deuxième PDF à fusionner.");
+    // 5. Tourner / Supprimer des pages
+    async function rotatePage(deg) {
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF.");
+      const doc = await PDFDocument.load(currentPdfBytes);
+      const pages = doc.getPages();
+      const idx = Math.min(Math.max(parseInt(document.getElementById("orgPage").value) - 1, 0), pages.length - 1);
+      const currentRot = pages[idx].getRotation().angle;
+      pages[idx].setRotation(degrees((currentRot + deg) % 360));
+      currentPdfBytes = await doc.save();
+      statusMsg.textContent = `Page ${idx + 1} tournée de ${deg}°.`;
+      await refreshPreview();
+    }
 
+    async function deletePage() {
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF.");
+      const doc = await PDFDocument.load(currentPdfBytes);
+      if (doc.getPageCount() <= 1) return alert("Impossible de supprimer la dernière page restante.");
+      const idx = Math.min(Math.max(parseInt(document.getElementById("orgPage").value) - 1, 0), doc.getPageCount() - 1);
+      doc.removePage(idx);
+      currentPdfBytes = await doc.save();
+      statusMsg.textContent = `Page ${idx + 1} supprimée. Reste ${doc.getPageCount()} page(s).`;
+      await refreshPreview();
+    }
+
+    // 6. Ajouter une image / tampon
+    async function addImageToPdf() {
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF.");
+      const file = document.getElementById("imgOverlayInput").files[0];
+      if (!file) return alert("Choisis une image PNG ou JPG.");
+      const doc = await PDFDocument.load(currentPdfBytes);
+      const pages = doc.getPages();
+      const idx = Math.min(Math.max(parseInt(document.getElementById("imgPage").value) - 1, 0), pages.length - 1);
+      const x = parseFloat(document.getElementById("imgX").value) || 100;
+      const y = parseFloat(document.getElementById("imgY").value) || 400;
+      const w = parseFloat(document.getElementById("imgW").value) || 180;
+
+      const bytes = await file.arrayBuffer();
+      const img = file.type.includes("png") ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      const dims = img.scale(w / img.width);
+      pages[idx].drawImage(img, { x, y, width: dims.width, height: dims.height });
+
+      currentPdfBytes = await doc.save();
+      statusMsg.textContent = "Image ajoutée sur la page !";
+      await refreshPreview();
+    }
+
+    // 7. Fusionner un PDF
+    async function mergeSecondPdf() {
+      if (!currentPdfBytes) return alert("Charge d'abord le premier PDF.");
+      const file2 = document.getElementById("mergeInput").files[0];
+      if (!file2) return alert("Sélectionne un deuxième PDF.");
       const doc1 = await PDFDocument.load(currentPdfBytes);
       const doc2 = await PDFDocument.load(await file2.arrayBuffer());
-      const copiedPages = await doc1.copyPages(doc2, doc2.getPageIndices());
-      copiedPages.forEach((p) => doc1.addPage(p));
-
+      const copied = await doc1.copyPages(doc2, doc2.getPageIndices());
+      copied.forEach(p => doc1.addPage(p));
       currentPdfBytes = await doc1.save();
       statusMsg.textContent = `Fusion réussie ! Total : ${doc1.getPageCount()} page(s).`;
       await refreshPreview();
     }
 
+    // 8. Extraction texte PDF & OCR photo
+    async function extractPdfText() {
+      if (!currentPdfBytes) return alert("Charge d'abord un PDF.");
+      statusMsg.textContent = "Extraction du texte en cours...";
+      const pdf = await pdfjsLib.getDocument({ data: currentPdfBytes.slice(0) }).promise;
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += `--- Page ${i} ---\n` + content.items.map(it => it.str).join(" ") + "\n\n";
+      }
+      document.getElementById("extractedText").value = fullText.trim() || "Aucun texte numérique trouvé (utilise l'OCR sur photo si c'est un scan).";
+      statusMsg.textContent = "Texte extrait !";
+    }
+
+    document.getElementById("ocrImgInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      statusMsg.textContent = "Reconnaissance OCR en cours (patiente quelques secondes)...";
+      const { data: { text } } = await Tesseract.recognize(file, "fra");
+      document.getElementById("extractedText").value = text;
+      statusMsg.textContent = "OCR terminé ! Texte prêt à copier.";
+    });
+
+    function copyExtractedText() {
+      const box = document.getElementById("extractedText");
+      box.select();
+      navigator.clipboard.writeText(box.value);
+      statusMsg.textContent = "Texte copié dans le presse-papiers !";
+    }
+
+    function copyForGemini() {
+      const txt = document.getElementById("extractedText").value;
+      if (!txt) return alert("Extrais d'abord le texte du document.");
+      navigator.clipboard.writeText("Résume les points clés de ce document :\n\n" + txt);
+      statusMsg.textContent = "Copié avec l'instruction de résumé ! Tu n'as plus qu'à coller dans Gemini.";
+    }
+
+    // 9. Télécharger & Partager (AirDrop, WhatsApp, Fichiers...)
     function downloadPdf() {
-      if (!currentPdfBytes) return alert("Aucun PDF à télécharger.");
+      if (!currentPdfBytes) return alert("Aucun PDF prêt.");
       const blob = new Blob([currentPdfBytes], { type: "application/pdf" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = fileName;
-      link.click();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+    }
+
+    async function sharePdf() {
+      if (!currentPdfBytes) return alert("Aucun PDF prêt.");
+      const file = new File([currentPdfBytes], fileName, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: fileName });
+      } else {
+        downloadPdf();
+      }
     }
   </script>
 </body>
